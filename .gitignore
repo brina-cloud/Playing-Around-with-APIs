@@ -1,0 +1,43 @@
+# =============================================================
+# AirWatch — .gitignore
+# =============================================================
+
+# ── API Keys & Secrets ───────────────────────────────────────
+config.js
+.env
+.env.local
+.env.production
+.env.*
+secrets.js
+apikeys.js
+
+# ── SSL Certificates ─────────────────────────────────────────
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+
+# ── OS Files ─────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Editor & IDE ─────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ── Logs ─────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Node (if ever used) ──────────────────────────────────────
+node_modules/
+npm-debug.log*
+
+# ── Deployment scripts with credentials ──────────────────────
+deploy.sh

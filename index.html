@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AirWatch</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Sora', sans-serif;
+            background: #f5f0e8;
+            color: #2c2416;
+            min-height: 100vh;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23c4b89a' fill-opacity='0.15'%3E%3Ccircle cx='20' cy='20' r='1'/%3E%3C/g%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .wrapper {
+            position: relative;
+            z-index: 1;
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 0 24px 80px;
+        }
+
+        header {
+            padding: 40px 0 30px;
+            border-bottom: 2px solid #d9cdb8;
+            margin-bottom: 35px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.6rem;
+            color: #3b2f1e;
+            line-height: 1;
+        }
+
+        .logo span { color: #7a9e6e; }
+
+        .logo-sub {
+            font-size: 12px;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: #9c8f7a;
+            margin-top: 6px;
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-bar input {
+            flex: 1;
+            background: #fff;
+            border: 1.5px solid #d9cdb8;
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: 15px;
+            font-family: 'Sora', sans-serif;
+            color: #2c2416;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-bar input::placeholder { color: #b5a890; }
+        .search-bar input:focus { border-color: #7a9e6e; }
+
+        .search-bar button {
+            background: #3b2f1e;
+            color: #f5f0e8;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 26px;
+            font-size: 14px;
+            font-weight: 600;
+            font-family: 'Sora', sans-serif;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .search-bar button:hover { background: #5a4530; }
+        .search-bar button:disabled { background: #c4b89a; cursor: not-allowed; }
+
+        /* little label above the city buttons */
+        .quick-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            color: #9c8f7a;
+            margin-bottom: 10px;
+        }
+
+        .quick-cities {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 36px;
+        }
+
+        .city-chip {
+            background: #fff;
+            border: 1.5px solid #d9cdb8;
+            border-radius: 20px;
+            padding: 5px 14px;
+            font-size: 13px;
+            font-family: 'Sora', sans-serif;
+            color: #6b5e4e;
+            cursor: pointer;
+            transition: all 0.18s;
+        }
+
+        .city-chip:hover {
+            border-color: #7a9e6e;
+            color: #4e7a42;
+            background: #eef4eb;
+        }
+
+        #status-msg {
+            display: none;
+            text-align: center;
+            padding: 18px;
+            font-size: 14px;
+            color: #9c8f7a;
+            margin-bottom: 16px;
+        }
+
+        #result { display: none; }
+
+        .aqi-hero {
+            background: #fff;
+            border: 1.5px solid #d9cdb8;
+            border-radius: 14px;
+            padding: 30px;
+            margin-bottom: 18px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* colored bar at the bottom, changes color with AQI level */
+        .aqi-hero::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 3px;
+            background: var(--aqi-color, #7a9e6e);
+            opacity: 0.7;
+        }
+
+        .city-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            color: #3b2f1e;
+            margin-bottom: 3px;
+        }
+
+        .city-meta {
+            font-size: 11px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #9c8f7a;
+            margin-bottom: 26px;
+        }
+
+        .aqi-row {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            flex-wrap: wrap;
+        }
+
+        .aqi-number {
+            font-family: 'Playfair Display', serif;
+            font-size: 5.5rem;
+            line-height: 1;
+            color: var(--aqi-color, #7a9e6e);
+            transition: color 0.4s;
+        }
+
+        .aqi-info { flex: 1; min-width: 180px; }
+
+        .aqi-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            color: #9c8f7a;
+            margin-bottom: 5px;
+        }
+
+        .aqi-category {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--aqi-color, #7a9e6e);
+            margin-bottom: 10px;
+        }
+
+        .health-advice {
+            font-size: 13px;
+            color: #6b5e4e;
+            line-height: 1.65;
+            max-width: 360px;
+        }
+
+        .scale-wrap { margin-top: 26px; }
+
+        .scale-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: #9c8f7a;
+            margin-bottom: 8px;
+        }
+
+        /* gradient bar showing good to hazardous */
+        .scale-bar {
+            height: 7px;
+            border-radius: 4px;
+            background: linear-gradient(to right, #7a9e6e 0%, #d4b84a 25%, #d4874a 45%, #c94040 65%, #9b5ec9 82%, #7a1a2e 100%);
+            position: relative;
+            margin-bottom: 6px;
+        }
+
+        .scale-marker {
+            position: absolute;
+            top: -5px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #fff;
+            border: 3px solid var(--aqi-color, #7a9e6e);
+            transform: translateX(-50%);
+            transition: left 0.5s ease;
+            box-shadow: 0 1px 6px rgba(0,0,0,0.15);
+        }
+
+        .scale-ticks {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            color: #b5a890;
+        }
+
+        .section-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.16em;
+            color: #9c8f7a;
+            margin-bottom: 12px;
+            margin-top: 26px;
+        }
+
+        .pollutants-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+            gap: 11px;
+            margin-bottom: 4px;
+        }
+
+        .pollutant-card {
+            background: #fff;
+            border: 1.5px solid #d9cdb8;
+            border-radius: 10px;
+            padding: 14px;
+        }
+
+        .p-name {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #9c8f7a;
+            margin-bottom: 8px;
+        }
+
+        .p-value {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.7rem;
+            line-height: 1;
+            color: #3b2f1e;
+            margin-bottom: 2px;
+        }
+
+        .p-unit { font-size: 10px; color: #b5a890; }
+
+        .p-bar-wrap {
+            margin-top: 10px;
+            height: 3px;
+            background: #ede5d8;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .p-bar-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.5s ease;
+        }
+
+        .risk-panel, .tips-panel {
+            background: #fff;
+            border: 1.5px solid #d9cdb8;
+            border-radius: 14px;
+            padding: 22px;
+            margin-top: 14px;
+        }
+
+        .risk-groups {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .risk-group {
+            background: #faf7f2;
+            border: 1.5px solid #e8dfd0;
+            border-radius: 10px;
+            padding: 13px;
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .risk-icon { font-size: 1.3rem; line-height: 1; }
+        .risk-group-name { font-size: 13px; font-weight: 600; color: #3b2f1e; margin-bottom: 3px; }
+        .risk-group-desc { font-size: 12px; color: #7a6e60; line-height: 1.5; }
+
+        .tips-list {
+            list-style: none;
+            margin-top: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+
+        .tips-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 13px;
+            color: #6b5e4e;
+            line-height: 1.6;
+        }
+
+        .tip-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #7a9e6e;
+            flex-shrink: 0;
+            margin-top: 6px;
+        }
+
+        footer {
+            margin-top: 50px;
+            text-align: center;
+            padding-top: 24px;
+            border-top: 1px solid #d9cdb8;
+            font-size: 11px;
+            color: #b5a890;
+            line-height: 1.8;
+        }
+
+        .fade-in { animation: fadeUp 0.45s ease forwards; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 560px) {
+            .logo        { font-size: 2rem; }
+            .aqi-number  { font-size: 4rem; }
+            .risk-groups { grid-template-columns: 1fr; }
+            header       { flex-direction: column; align-items: flex-start; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+
+    <header>
+        <div>
+            <div class="logo">Air<span>Watch</span></div>
+            <div class="logo-sub">Global Air Quality & Health Risk</div>
+        </div>
+    </header>
+
+    <div class="search-bar">
+        <input type="text" id="cityInput" placeholder="Enter a city (e.g. Nairobi, Paris, Tokyo…)" />
+        <button id="searchBtn" onclick="searchCity()">Check Air</button>
+    </div>
+
+    <div class="quick-label">Quick Search</div>
+    <div class="quick-cities" id="quickCities"></div>
+
+    <div id="status-msg"></div>
+
+    <div id="result">
+        <div class="aqi-hero fade-in">
+            <div class="city-name" id="displayCity">—</div>
+            <div class="city-meta" id="displayMeta">—</div>
+            <div class="aqi-row">
+                <div class="aqi-number" id="aqiNumber">—</div>
+                <div class="aqi-info">
+                    <div class="aqi-label">Air Quality Index (AQI)</div>
+                    <div class="aqi-category" id="aqiCategory">—</div>
+                    <div class="health-advice" id="healthAdvice">—</div>
+                </div>
+            </div>
+            <div class="scale-wrap">
+                <div class="scale-label">AQI Scale (0 — 500)</div>
+                <div class="scale-bar">
+                    <div class="scale-marker" id="scaleMarker" style="left: 0%"></div>
+                </div>
+                <div class="scale-ticks">
+                    <span>0 Good</span><span>50</span><span>100</span>
+                    <span>150</span><span>200</span><span>300</span>
+                    <span>500 Hazardous</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-title">Pollutant Concentrations (µg/m³)</div>
+        <div class="pollutants-grid" id="pollutantsGrid"></div>
+
+        <div class="risk-panel fade-in">
+            <div class="section-title" style="margin-top:0">Health Risk by Group</div>
+            <div class="risk-groups" id="riskGroups"></div>
+        </div>
+
+        <div class="tips-panel fade-in">
+            <div class="section-title" style="margin-top:0">What You Can Do</div>
+            <ul class="tips-list" id="tipsList"></ul>
+        </div>
+    </div>
+
+    <footer>AirWatch uses the <strong>Air Quality by API-Ninjas</strong> endpoint on RapidAPI.</footer>
+
+</div>
+<script src="config.js"></script>
+<script>
+    var apikey  = API.NEW_KEY; // get your own free key at rapidapi.com and put it in config.js, dont forget to gitignore that file
+    var apihost = "air-quality-by-api-ninjas.p.rapidapi.com";
+    var apiurl  = "https://" + apihost + "/v1/airquality";
+
+    // my test cities, mostly African ones since thats what im focused on
+    var cities = ["Kigali","Nairobi","Lagos","Cairo","Bujumbura","Kampala","DarSalam","Kinshasa","Cape Town","Jakarta"];
+
+    var qEl = document.getElementById('quickCities');
+    for (var i = 0; i < cities.length; i++) {
+        var chip = document.createElement('div');
+        chip.className = 'city-chip';
+        chip.textContent = cities[i];
+        chip.setAttribute('data-city', cities[i]);
+        chip.onclick = function() {
+            document.getElementById('cityInput').value = this.getAttribute('data-city');
+            searchCity();
+        };
+        qEl.appendChild(chip);
+    }
+
+    // AQI levels based on EPA breakpoints
+    function getAqiInfo(aqi) {
+        var pct = (aqi / 500) * 100;
+        if (aqi <= 50)  return { label: "Good",                          color: "#7a9e6e", advice: "Air is clean, safe for everyone to go outside.",                           pct: pct };
+        if (aqi <= 100) return { label: "Moderate",                      color: "#c4a035", advice: "Acceptable but very sensitive people should take it easy.",                pct: pct };
+        if (aqi <= 150) return { label: "Unhealthy for Sensitive Groups", color: "#c97030", advice: "Kids, elderly and people with asthma should limit time outdoors.",         pct: pct };
+        if (aqi <= 200) return { label: "Unhealthy",                     color: "#b83030", advice: "Everyone might start feeling it. Sensitive groups stay inside.",            pct: pct };
+        if (aqi <= 300) return { label: "Very Unhealthy",                color: "#7a3aaa", advice: "Health alert - everyone should avoid long time outside.",                   pct: pct };
+        return                 { label: "Hazardous",                     color: "#8c1a2e", advice: "Emergency level. Stay inside, close windows.",                              pct: Math.min(pct, 99) };
+    }
+
+    function getRiskGroups(aqi) {
+        if (aqi <= 50) return [
+            { icon:"👶", name:"Children",     desc:"Safe to play outside, no restrictions." },
+            { icon:"🧓", name:"Elderly",       desc:"All normal activities are fine." },
+            { icon:"🫁", name:"Asthma / COPD", desc:"Low risk today, keep up your routine." },
+            { icon:"🏃", name:"Athletes",      desc:"Go for it, good day for outdoor training." }
+        ];
+        if (aqi <= 100) return [
+            { icon:"👶", name:"Children",     desc:"Mostly fine, maybe cut very long outdoor sessions short." },
+            { icon:"🧓", name:"Elderly",       desc:"Generally ok, avoid heavy exercise outside." },
+            { icon:"🫁", name:"Asthma / COPD", desc:"Keep your inhaler close just in case." },
+            { icon:"🏃", name:"Athletes",      desc:"Consider shortening intense outdoor sessions." }
+        ];
+        if (aqi <= 150) return [
+            { icon:"👶", name:"Children",     desc:"Limit long outdoor play today." },
+            { icon:"🧓", name:"Elderly",       desc:"Take breaks indoors regularly." },
+            { icon:"🫁", name:"Asthma / COPD", desc:"Avoid heavy effort outside, use your meds." },
+            { icon:"🏃", name:"Athletes",      desc:"Move training indoors if you can." }
+        ];
+        if (aqi <= 200) return [
+            { icon:"👶", name:"Children",     desc:"Keep them inside today." },
+            { icon:"🧓", name:"Elderly",       desc:"Stay indoors and rest." },
+            { icon:"🫁", name:"Asthma / COPD", desc:"High risk, stay inside and monitor yourself." },
+            { icon:"🏃", name:"Athletes",      desc:"Skip outdoor training today." }
+        ];
+        return [
+            { icon:"👶", name:"Children",     desc:"Stay inside, windows closed." },
+            { icon:"🧓", name:"Elderly",       desc:"Do not go outside." },
+            { icon:"🫁", name:"Asthma / COPD", desc:"Critical - have your emergency plan ready." },
+            { icon:"🏃", name:"Athletes",      desc:"No outdoor activity at all." }
+        ];
+    }
+
+    // adds more tips the worse the air is
+    function getTips(aqi) {
+        var tips = [
+            "Check the AQI before going out for events or exercise.",
+            "Close windows when pollution is high outside.",
+            "A HEPA air purifier helps a lot indoors.",
+            "Drink water regularly, it helps your lungs."
+        ];
+        if (aqi > 100) tips.unshift("Wear an N95 mask if you have to go outside.");
+        if (aqi > 150) tips.unshift("Don't burn wood or gas indoors, makes it worse inside.");
+        if (aqi > 200) tips.unshift("Keep windows shut, try to seal gaps under doors too.");
+        if (aqi > 300) tips.unshift("Go to a doctor if you feel chest pain or trouble breathing.");
+        return tips.slice(0, 5);
+    }
+
+    // TODO: maybe add WHO limits here too later
+    function getBarColor(name, val) {
+        var limits = { CO: 4000, NO2: 200, O3: 180, SO2: 350, PM2_5: 75, PM10: 150 };
+        var ratio = Math.min(val / (limits[name] || 100), 1);
+        if (ratio < 0.4) return { color: "#7a9e6e", width: ratio * 100 };
+        if (ratio < 0.7) return { color: "#c4a035", width: ratio * 100 };
+        return { color: "#b83030", width: ratio * 100 };
+    }
+
+    function showStatus(msg) {
+        document.getElementById('status-msg').textContent = msg;
+        document.getElementById('status-msg').style.display = 'block';
+        document.getElementById('result').style.display = 'none';
+    }
+
+    function hideStatus() {
+        document.getElementById('status-msg').style.display = 'none';
+    }
+
+    function searchCity() {
+        let city = document.getElementById('cityInput').value.trim();
+        if (!city) { showStatus('Type a city name first.'); return; }
+
+        var btn = document.getElementById('searchBtn');
+        btn.disabled = true;
+        btn.textContent = 'Loading…';
+        showStatus('Fetching air quality for ' + city + '…');
+
+        console.log('searching:', city);
+
+        fetch(apiurl + '?city=' + encodeURIComponent(city), {
+            method: 'GET',
+            headers: { 'X-RapidAPI-Key': apikey, 'X-RapidAPI-Host': apihost }
+        })
+        .then(function(res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+        })
+        .then(function(data) {
+            console.log('data:', data);
+            hideStatus();
+            showResult(city, data);
+        })
+        .catch(function(err) {
+            showStatus('something went wrong, check the city name (' + err.message + ')');
+        })
+        .finally(function() {
+            btn.disabled = false;
+            btn.textContent = 'Check Air';
+        });
+    }
+
+    function showResult(city, data) {
+        var aqi = data.overall_aqi || 0;
+        var info = getAqiInfo(aqi);
+
+        document.documentElement.style.setProperty('--aqi-color', info.color);
+
+        document.getElementById('displayCity').textContent  = city;
+        document.getElementById('displayMeta').textContent  = 'live data · US EPA standard';
+        document.getElementById('aqiNumber').textContent    = aqi;
+        document.getElementById('aqiCategory').textContent  = info.label;
+        document.getElementById('healthAdvice').textContent = info.advice;
+        document.getElementById('scaleMarker').style.left   = info.pct + '%';
+
+        // loop through the 6 pollutants and build cards
+        var pList = [
+            { key:'CO',    label:'Carbon Monoxide',  unit:'CO'       },
+            { key:'NO2',   label:'Nitrogen Dioxide', unit:'NO\u2082' },
+            { key:'O3',    label:'Ozone',            unit:'O\u2083'  },
+            { key:'SO2',   label:'Sulfur Dioxide',   unit:'SO\u2082' },
+            { key:'PM2.5', label:'Fine Particles',   unit:'PM2.5'    },
+            { key:'PM10',  label:'Coarse Particles', unit:'PM10'     }
+        ];
+
+        var grid = document.getElementById('pollutantsGrid');
+        grid.innerHTML = '';
+        for (var i = 0; i < pList.length; i++) {
+            var p = pList[i];
+            var raw = data[p.key];
+            if (!raw) continue;
+            var val = raw.concentration !== undefined ? raw.concentration : raw;
+            var bar = getBarColor(p.key.replace('.', '_'), val);
+            var card = document.createElement('div');
+            card.className = 'pollutant-card';
+            card.innerHTML =
+                '<div class="p-name">' + p.label + '</div>' +
+                '<div class="p-value">' + (typeof val === 'number' ? val.toFixed(1) : val) + '</div>' +
+                '<div class="p-unit">' + p.unit + ' · µg/m³</div>' +
+                '<div class="p-bar-wrap"><div class="p-bar-fill" style="width:' + bar.width + '%;background:' + bar.color + '"></div></div>';
+            grid.appendChild(card);
+        }
+
+        var riskEl = document.getElementById('riskGroups');
+        riskEl.innerHTML = '';
+        getRiskGroups(aqi).forEach(function(g) {
+            var div = document.createElement('div');
+            div.className = 'risk-group';
+            div.innerHTML = '<div class="risk-icon">' + g.icon + '</div><div><div class="risk-group-name">' + g.name + '</div><div class="risk-group-desc">' + g.desc + '</div></div>';
+            riskEl.appendChild(div);
+        });
+
+        var tipsEl = document.getElementById('tipsList');
+        tipsEl.innerHTML = '';
+        getTips(aqi).forEach(function(t) {
+            var li = document.createElement('li');
+            li.innerHTML = '<span class="tip-dot"></span>' + t;
+            tipsEl.appendChild(li);
+        });
+
+        document.getElementById('result').style.display = 'block';
+        document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    document.getElementById('cityInput').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') searchCity();
+    });
+</script>
+
+</body>
+</html>
